@@ -12,4 +12,20 @@ jobs:
         with:
           node-version: 20
       - run: npm ci
-      - run: npx playwright test
+      - id: test
+        continue-on-error: true
+        run: npx playwright test
+      - if: always()
+        run: |
+          if (Test-Path "playwright-report") {
+            Compress-Archive -Path "playwright-report/*" -DestinationPath "playwright-report.zip" -Force
+          }
+        shell: pwsh
+      - if: always()
+        run: node scripts/send-report.js
+        env:
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          TEST_STATUS: ${{ steps.test.outcome }}
+      - if: steps.test.outcome == 'failure'
+        run: exit 1
