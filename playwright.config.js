@@ -5,7 +5,8 @@ module.exports = defineConfig({
   testDir: './tests',
 
   reporter: [
-    ['html', { outputFolder: 'playwright-report', open: 'never' }]
+    ['html', { outputFolder: 'playwright-report', open: 'never' }],
+    ['json', { outputFile: 'test-results/results.json' }]
   ],
 
   timeout: 30000,
