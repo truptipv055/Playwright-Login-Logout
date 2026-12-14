@@ -29,3 +29,5 @@ test('Login and Logout', async ({ page }) => {
     fullPage: true
   });
 });
+
+// Testing automatic GitHub Actions email notification
