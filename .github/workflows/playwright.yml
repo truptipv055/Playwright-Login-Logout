@@ -1,21 +1,48 @@
 
 name: Playwright Tests
+
 on: [push]
-permissions: {contents: read, pages: write, id-token: write}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
 jobs:
   test:
     runs-on: windows-latest
+
     steps:
-      - {uses: actions/checkout@v4}
-      - {uses: actions/setup-node@v4, with: {node-version: 20}}
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
       - run: npm ci
-      - {id: test, continue-on-error: true, run: npx playwright test}
+
+      - name: Run Playwright Tests
+        id: test
+        continue-on-error: true
+        run: npx playwright test
+
       - uses: actions/configure-pages@v5
-      - {uses: actions/upload-pages-artifact@v3, with: {path: playwright-report}}
-      - id: deployment
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: playwright-report
+
+      - name: Publish Report
+        id: deployment
         uses: actions/deploy-pages@v4
-      - if: always() && steps.deployment.outcome == 'success'
+
+      - name: Send Email Report
+        if: always() && steps.deployment.outcome == 'success'
         run: node scripts/send-report.js
-        env: {MAIL_USERNAME: "${{ secrets.MAIL_USERNAME }}", MAIL_PASSWORD: "${{ secrets.MAIL_PASSWORD }}", TEST_STATUS: "${{ steps.test.outcome }}", REPORT_URL: "${{ steps.deployment.outputs.page_url }}"}
-      - if: steps.test.outcome == 'failure'
+        env:
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          TEST_STATUS: ${{ steps.test.outcome }}
+          REPORT_URL: ${{ steps.deployment.outputs.page_url }}
+
+      - name: Mark Failed Tests
+        if: steps.test.outcome == 'failure'
         run: exit 1
