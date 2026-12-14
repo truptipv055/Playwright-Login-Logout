@@ -12,25 +12,44 @@ jobs:
   test:
     runs-on: windows-latest
 
+    env:
+      MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+      MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - run: npm ci
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Verify Email Secrets
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:MAIL_USERNAME) -or
+              [string]::IsNullOrWhiteSpace($env:MAIL_PASSWORD)) {
+            throw "Email secrets are missing."
+          }
+          Write-Host "Both email secrets are available."
 
       - name: Run Playwright Tests
         id: test
         continue-on-error: true
         run: npx playwright test
 
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload HTML Report
+        uses: actions/upload-pages-artifact@v3
         with:
           path: playwright-report
 
-      - name: Publish Report
+      - name: Publish HTML Report
         id: deployment
         uses: actions/deploy-pages@v4
 
@@ -38,8 +57,6 @@ jobs:
         if: always() && steps.deployment.outcome == 'success'
         run: node scripts/send-report.js
         env:
-          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
-          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
           TEST_STATUS: ${{ steps.test.outcome }}
           REPORT_URL: ${{ steps.deployment.outputs.page_url }}
 
